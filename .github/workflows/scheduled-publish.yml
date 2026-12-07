@@ -8,9 +8,7 @@ name: Scheduled Publish
 # crosses into the past with no push happening that day.
 #
 # CLOUDFLARE_DEPLOY_HOOK: Workers & Pages -> clearheadtrading -> Settings ->
-# Builds -> Deploy Hooks (branch main). NETLIFY_BUILD_HOOK only matters while
-# Netlify is kept as a fallback after the move; delete it from the repo
-# secrets (and this step) once Netlify is switched off.
+# Builds -> Deploy Hooks (branch main).
 
 on:
   schedule:
@@ -21,21 +19,12 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - name: Trigger Cloudflare and Netlify builds
+      - name: Trigger Cloudflare build
         env:
           CLOUDFLARE_DEPLOY_HOOK: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}
-          NETLIFY_BUILD_HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
         run: |
-          if [ -z "$CLOUDFLARE_DEPLOY_HOOK" ] && [ -z "$NETLIFY_BUILD_HOOK" ]; then
-            echo "::error::Neither CLOUDFLARE_DEPLOY_HOOK nor NETLIFY_BUILD_HOOK is set."
+          if [ -z "$CLOUDFLARE_DEPLOY_HOOK" ]; then
+            echo "::error::CLOUDFLARE_DEPLOY_HOOK is not set."
             exit 1
           fi
-          if [ -n "$CLOUDFLARE_DEPLOY_HOOK" ]; then
-            echo "Triggering Cloudflare build"
-            curl -sf -X POST "$CLOUDFLARE_DEPLOY_HOOK"
-            echo
-          fi
-          if [ -n "$NETLIFY_BUILD_HOOK" ]; then
-            echo "Triggering Netlify build"
-            curl -sf -X POST -d '{}' "$NETLIFY_BUILD_HOOK"
-          fi
+          curl -sf -X POST "$CLOUDFLARE_DEPLOY_HOOK"
